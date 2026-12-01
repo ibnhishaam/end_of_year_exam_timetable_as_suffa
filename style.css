@@ -1,0 +1,138 @@
+/* Timetable page: the teacher's agreed defaults (see page_preferences file).
+   Follows the device's light or dark mode. Phone first. */
+
+/* Fonts stored with the site (copied from the teacher's installed fonts; SIL Open Font Licence).
+   Only Regular (400) and Bold (700) are included, so only those weights are used. */
+@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+:root {
+  --page: #fafaf8;
+  --cell: #ffffff;
+  --cell-empty: #f1f0ec;
+  --line: #e3e1da;
+  --text: #22221f;
+  --muted: #6b6a64;
+  --names: #8a8982;          /* how faded the names are */
+  --stripe: #b4b2a9;         /* plain neutral stripe */
+  --label-width: 4.6rem;
+  --days: 3;                 /* days across one screen */
+  --cell-height: 4.6rem;
+  --cell-max: 9.5rem;         /* stops slots stretching on wide screens */
+  --radius: 10px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1a1a18;
+    --cell: #262624;
+    --cell-empty: #20201e;
+    --line: #34342f;
+    --text: #ecebe6;
+    --muted: #a3a29b;
+    --names: #85847d;
+    --stripe: #5f5e5a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+[lang="ar"] { font-family: "Scheherazade New", "Amiri", serif; }
+
+body {
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--page);
+  color: var(--text);
+  font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.35;
+}
+
+h1 { font-size: 1.3rem; font-weight: 700; margin: 0 0 0.25rem; }
+h2 { font-size: 1.1rem; font-weight: 700; margin: 1.75rem 0 0.5rem; }
+h3 { font-size: 0.95rem; font-weight: 400; color: var(--muted); margin: 1.25rem 0 0.4rem; }
+.note { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
+.updated { font-size: 0.75rem; color: var(--names); margin: 2rem 0 0; }
+
+button {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.8rem;
+}
+
+/* Sideways scrolling, one day at a time */
+.scroller {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--label-width);
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 6px;
+}
+
+th.label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--label-width);
+  min-width: var(--label-width);
+  background: var(--page);
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--muted);
+  padding: 0 0.15rem;
+}
+
+th.col {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 0.5rem;
+}
+
+td, th.col {
+  width: min(calc((100vw - 1.5rem - var(--label-width) - 6px * (var(--days) + 1)) / var(--days)), var(--cell-max));
+  min-width: min(calc((100vw - 1.5rem - var(--label-width) - 6px * (var(--days) + 1)) / var(--days)), var(--cell-max));
+  scroll-snap-align: start;
+}
+
+td {
+  height: var(--cell-height);
+  vertical-align: top;
+  background: var(--cell);
+  border-radius: var(--radius);
+  box-shadow: inset 4px 0 0 var(--stripe), 0 0 0 1px var(--line);
+  padding: 0.4rem 0.35rem 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+td.empty {
+  background: var(--cell-empty);
+  box-shadow: none;
+}
+
+td.people { box-shadow: 0 0 0 1px var(--line); }
+
+.subject { display: block; font-weight: 700; }
+.mode { display: block; font-size: 0.75rem; color: var(--muted); }
+.name { display: block; font-size: 0.72rem; color: var(--names); }
+.item + .item { display: block; margin-top: 0.35rem; }
+
+/* Whole week across the screen */
+body.whole-week { --days: 5; --label-width: 4rem; --cell-max: 11rem; }
+body.whole-week td { font-size: 0.75rem; padding-left: 0.6rem; }
+body.whole-week .name, body.whole-week .mode { font-size: 0.68rem; }
