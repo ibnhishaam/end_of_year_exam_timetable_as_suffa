@@ -1,10 +1,9 @@
 /* Timetable page: the teacher's agreed defaults (see page_preferences file).
    Follows the device's light or dark mode. Phone first. */
 
-/* Fonts stored with the site (copied from the teacher's installed fonts; SIL Open Font Licence).
-   Only Regular (400) and Bold (700) are included, so only those weights are used. */
-@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+/* Fonts stored with the site (SIL Open Font Licence).
+   Lexend is one variable file holding every weight; it has all the transliteration letters. */
+@font-face { font-family: "Lexend"; src: url("fonts/Lexend.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 
@@ -15,11 +14,18 @@
   --line: #e3e1da;
   --text: #22221f;
   --muted: #6b6a64;
-  --names: #8a8982;          /* how faded the names are */
+  --names: #6f6e67;          /* how faded the names are (still passes 4.5:1 contrast) */
   --stripe: #b4b2a9;         /* plain neutral stripe */
-  --label-width: 4.6rem;
+  --written-bg: #dbe9f8;     /* soft tags: written = blue, oral = green */
+  --written-fg: #0c447c;
+  --oral-bg: #dcebd0;
+  --oral-fg: #27500a;
+  --dot: rgba(255, 255, 255, 0.6);   /* the round patch behind a tag's icon */
+  --label-width: 4.2rem;
   --days: 3;                 /* days across one screen */
-  --cell-height: 4.6rem;
+  --peek: 0.2;               /* how much of the next day shows, as a hint to swipe */
+  --gap: 6px;                /* space between cells */
+  --cell-height: 3.9rem;     /* the least a cell is; taller when it holds more */
   --cell-max: 9.5rem;         /* stops slots stretching on wide screens */
   --radius: 10px;
   color-scheme: light dark;
@@ -33,8 +39,13 @@
     --line: #34342f;
     --text: #ecebe6;
     --muted: #a3a29b;
-    --names: #85847d;
+    --names: #9b9a93;
     --stripe: #5f5e5a;
+    --written-bg: #1f3345;
+    --written-fg: #b5d4f4;
+    --oral-bg: #2a3d22;
+    --oral-fg: #c0dd97;
+    --dot: rgba(255, 255, 255, 0.14);
   }
 }
 
@@ -47,38 +58,29 @@ body {
   padding: 0.75rem;
   background: var(--page);
   color: var(--text);
-  font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.35;
 }
 
-h1 { font-size: 1.3rem; font-weight: 700; margin: 0 0 0.25rem; }
-h2 { font-size: 1.1rem; font-weight: 700; margin: 1.75rem 0 0.5rem; }
-h3 { font-size: 0.95rem; font-weight: 400; color: var(--muted); margin: 1.25rem 0 0.4rem; }
+h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem; }
+h2 { font-size: 1.2rem; font-weight: 700; margin: 1.75rem 0 0.5rem; }
+h3 { font-size: 1rem; font-weight: 400; color: var(--muted); margin: 1.25rem 0 0.4rem; }
 .note { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
 .updated { font-size: 0.75rem; color: var(--names); margin: 2rem 0 0; }
-
-button {
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--text);
-  background: var(--cell);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.45rem 0.8rem;
-}
 
 /* Sideways scrolling, one day at a time */
 .scroller {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-left: var(--label-width);
+  scroll-padding-left: calc(var(--label-width) + var(--gap));   /* a day snaps just right of the label */
   -webkit-overflow-scrolling: touch;
 }
 
 table {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 6px;
+  border-spacing: var(--gap);
+  margin-left: calc(var(--gap) * -1);   /* label sits at the very left edge, so nothing hides behind it */
 }
 
 th.label {
@@ -88,6 +90,12 @@ th.label {
   width: var(--label-width);
   min-width: var(--label-width);
   background: var(--page);
+  /* Page-coloured border all round, so cells sliding underneath never show their outlines in the gaps */
+  /* The right-hand side stops 1.5px short of the first cell, because screens round the gap and the border must never overlap a cell */
+  box-shadow:
+    calc(var(--gap) * -1) calc(var(--gap) * -1) 0 var(--page), 0 calc(var(--gap) * -1) 0 var(--page), calc(var(--gap) - 1.5px) calc(var(--gap) * -1) 0 var(--page),
+    calc(var(--gap) * -1) 0 0 var(--page),                                                           calc(var(--gap) - 1.5px) 0 0 var(--page),
+    calc(var(--gap) * -1) var(--gap) 0 var(--page),  0 var(--gap) 0 var(--page),  calc(var(--gap) - 1.5px) var(--gap) 0 var(--page);
   text-align: left;
   font-size: 0.72rem;
   font-weight: 400;
@@ -103,21 +111,29 @@ th.col {
   padding: 0 0.5rem;
 }
 
+/* One screen = label + the days + a small sliver of the next day */
+body { --col: min(calc((100vw - 1.5rem - var(--label-width) - var(--gap)) / (var(--days) + var(--peek)) - var(--gap)), var(--cell-max)); }
+
 td, th.col {
-  width: min(calc((100vw - 1.5rem - var(--label-width) - 6px * (var(--days) + 1)) / var(--days)), var(--cell-max));
-  min-width: min(calc((100vw - 1.5rem - var(--label-width) - 6px * (var(--days) + 1)) / var(--days)), var(--cell-max));
+  width: var(--col);
+  min-width: var(--col);
   scroll-snap-align: start;
 }
 
+/* Spare room at the far end, so the last days can line up beside the label like the others */
+.scroller { padding-right: calc(var(--peek) * (var(--col) + var(--gap)) + 1px); }
+
 td {
   height: var(--cell-height);
-  vertical-align: top;
-  background: var(--cell);
+  vertical-align: middle;
+  text-align: center;
+  /* Flat stripe on the left; the rounded corners trim its ends */
+  background: linear-gradient(var(--stripe), var(--stripe)) left / 4px 100% no-repeat, var(--cell);
   border-radius: var(--radius);
-  box-shadow: inset 4px 0 0 var(--stripe), 0 0 0 1px var(--line);
-  padding: 0.4rem 0.35rem 0.4rem 0.6rem;
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 1px var(--line);   /* outline drawn inside the cell, so the label's border never covers it */
+  padding: 0.5rem 0.3rem 0.5rem 0.45rem;
+  font-size: 0.8rem;
+  overflow-wrap: break-word;
 }
 
 td.empty {
@@ -125,14 +141,31 @@ td.empty {
   box-shadow: none;
 }
 
-td.people { box-shadow: 0 0 0 1px var(--line); }
+td.people { background: var(--cell); }
 
 .subject { display: block; font-weight: 700; }
 .mode { display: block; font-size: 0.75rem; color: var(--muted); }
 .name { display: block; font-size: 0.72rem; color: var(--names); }
-.item + .item { display: block; margin-top: 0.35rem; }
+.name.tbc { font-style: italic; }          /* "to be confirmed" never looks like a real name */
+.item + .item { display: block; margin-top: 0.4rem; }
 
-/* Whole week across the screen */
-body.whole-week { --days: 5; --label-width: 4rem; --cell-max: 11rem; }
-body.whole-week td { font-size: 0.75rem; padding-left: 0.6rem; }
-body.whole-week .name, body.whole-week .mode { font-size: 0.68rem; }
+/* Written / oral: a soft tag, round icon plus the word. Two tags stack when both apply. */
+.tags { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 0.3rem; }
+.tag {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-size: 0.66rem; line-height: 1;
+  padding: 2px 0.45rem 2px 2px;
+  border-radius: 999px;
+}
+.tag .dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.05rem; height: 1.05rem; border-radius: 50%;
+  background: var(--dot);
+}
+.tag .ico { width: 0.8rem; height: 0.8rem; }
+.tag.written { background: var(--written-bg); color: var(--written-fg); }
+.tag.oral { background: var(--oral-bg); color: var(--oral-fg); }
+
+/* Quiet mark for "no exam" / "no class" */
+.nothing { display: inline-flex; color: var(--muted); opacity: 0.55; }
+.nothing .ico { width: 1.1rem; height: 1.1rem; }
