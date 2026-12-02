@@ -1,254 +1,153 @@
-/* Timetable page: the teacher's agreed defaults (see page_preferences file).
-   Light, dark, or follows the phone (settings screen can force one). Phone first. */
-
-/* Fonts stored with the site (SIL Open Font Licence).
-   Lexend is one variable file holding every weight; it has all the transliteration letters. */
-@font-face { font-family: "Lexend"; src: url("fonts/Lexend.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Scheherazade New"; src: url("fonts/ScheherazadeNew-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+/* Personal view mockup. Text and spacing in rem (they follow the visitor's text size);
+   hairlines in px. Colours live in the variables below, light and dark. */
+@font-face { font-family: "Lexend"; src: url("Lexend.ttf"); font-weight: 100 900; font-display: swap; }
 
 :root {
-  --page: #fafaf8;
-  --cell: #ffffff;
-  --cell-empty: #f1f0ec;
-  --line: #e3e1da;
-  --text: #22221f;
-  --muted: #6b6a64;
-  --names: #6f6e67;          /* names inside cells (still passes 4.5:1 contrast) */
-  --stripe: #b4b2a9;         /* plain neutral stripe */
-  --written-bg: #dbe9f8;     /* marks: written = blue, oral = green */
-  --written-fg: #0c447c;
-  --oral-bg: #dcebd0;
-  --oral-fg: #27500a;
-  --dot: rgba(255, 255, 255, 0.6);   /* the round patch behind a tag's icon */
-  --label-width: 4rem;
-  --days: 3;                 /* days across one screen */
-  --peek: 0.2;               /* how much of the next day shows, as a hint to swipe */
-  --gap: 4px;                /* space between cells */
-  --cell-height: 3.5rem;     /* the least a cell is; taller when it holds more */
-  --cell-max: 9.5rem;        /* stops slots stretching on wide screens */
-  --radius: 8px;
-  color-scheme: light dark;
+  --bg: #f4f2ee; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcd9d2;
+  --soft: #ecebe6; --faint: #8c8a85; --accent: #2f6f5e; --accent-ink: #ffffff;
+  --written: #b4571f; --oral: #2f6f5e;
+  --past: 0.42;
 }
-
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-
-/* Dark colours: used when the phone is dark (unless the teacher forced light), or when dark is chosen */
+html[data-theme="dark"] {
+  --bg: #161614; --card: #22221f; --ink: #efeeea; --muted: #a2a09a; --line: #3a3935;
+  --soft: #2d2c29; --faint: #8a8883; --accent: #6fbfa8; --accent-ink: #11201b;
+  --written: #e39a6a; --oral: #6fbfa8;
+}
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --page: #1a1a18;
-    --cell: #262624;
-    --cell-empty: #20201e;
-    --line: #34342f;
-    --text: #ecebe6;
-    --muted: #a3a29b;
-    --names: #9b9a93;
-    --stripe: #5f5e5a;
-    --written-bg: #1f3345;
-    --written-fg: #b5d4f4;
-    --oral-bg: #2a3d22;
-    --oral-fg: #c0dd97;
-    --dot: rgba(255, 255, 255, 0.14);
+  html:not([data-theme]) {
+    --bg: #161614; --card: #22221f; --ink: #efeeea; --muted: #a2a09a; --line: #3a3935;
+    --soft: #2d2c29; --faint: #8a8883; --accent: #6fbfa8; --accent-ink: #11201b;
+    --written: #e39a6a; --oral: #6fbfa8;
   }
-}
-:root[data-theme="dark"] {
-  --page: #1a1a18;
-  --cell: #262624;
-  --cell-empty: #20201e;
-  --line: #34342f;
-  --text: #ecebe6;
-  --muted: #a3a29b;
-  --names: #9b9a93;
-  --stripe: #5f5e5a;
-  --written-bg: #1f3345;
-  --written-fg: #b5d4f4;
-  --oral-bg: #2a3d22;
-  --oral-fg: #c0dd97;
-  --dot: rgba(255, 255, 255, 0.14);
 }
 
 * { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Lexend", system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 1rem; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-[lang="ar"] { font-family: "Scheherazade New", "Amiri", serif; }
+.app { position: relative; max-width: 27rem; height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+.screen { flex: 1; overflow: auto; padding: 0.75rem 0.5rem 1rem; display: flex; flex-direction: column; }
+.pg { margin: auto 0; width: 100%; min-width: 21rem; }   /* cells never get narrower than 3.75rem; below that the page scrolls sideways */
 
-body {
-  margin: 0;
-  padding: 0.75rem;
-  background: var(--page);
-  color: var(--text);
-  font-family: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.35;
-}
+/* ---------- bottom bar with the sliding highlight ---------- */
+.bar { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 5.5rem; width: max-content; margin: 0.25rem auto 0.75rem; padding: 0.25rem; background: var(--soft); border-radius: 999px; }
+.bar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0; font-size: 0.6875rem; color: var(--muted); }
+.bar button svg { width: 1.25rem; height: 1.25rem; }
+.bar button[hidden] { display: none; }
+.bar button.on { color: var(--ink); font-weight: 500; }
+.hl { position: absolute; top: 0.25rem; bottom: 0.25rem; left: 0.25rem; width: 5.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 999px; transition: transform 0.3s ease; }
 
-h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem; }
-h2 { font-size: 1.2rem; font-weight: 700; margin: 1.75rem 0 0.5rem; }
-h3 { font-size: 1rem; font-weight: 400; color: var(--muted); margin: 1.25rem 0 0.4rem; }
-.note { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
-.updated { font-size: 0.75rem; color: var(--names); margin: 2rem 0 0; }
+/* ---------- next-exam strip ---------- */
+.next { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.1rem; margin: 0 0.25rem 1rem; }
+.next .lab { font-size: 0.75rem; color: var(--muted); }
+.next .big { display: flex; align-items: center; gap: 0.4rem; font-size: 1.625rem; font-weight: 500; line-height: 1.2; margin: 0.25rem 0 0.35rem; }
+.next .big .mk svg { width: 1.25rem; height: 1.25rem; }
+.next .sm { font-size: 0.875rem; color: var(--muted); line-height: 1.5; }
 
-.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+/* ---------- the calendar grid (personal) ---------- */
+.dow, .wk { display: grid; grid-template-columns: repeat(5, minmax(3.75rem, 1fr)); gap: 0.25rem; padding: 0 0.25rem; }
+.dow { margin-bottom: 0.25rem; }
+.dow span { text-align: center; font-size: 0.6875rem; color: var(--muted); }
+.wk { margin-bottom: 0.25rem; }
+.cell { position: relative; min-height: 5rem; overflow: visible; padding: 0.3rem 0.2rem 0.3rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; display: flex; flex-direction: column; text-align: center; width: 100%; }
+.cell .dt { align-self: flex-start; font-size: 0.6875rem; color: var(--muted); line-height: 1; padding-left: 0.1rem; }
+.cell .it { margin-top: 0.3rem; }
+.cell .subj { display: block; font-size: 0.6875rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.cell .mk { display: inline-flex; margin-top: 0.15rem; }
+.cell.none { background: transparent; border-color: transparent; }
+.cell.none .nx { margin: auto; font-size: 0.6875rem; color: var(--muted); }
+.cell.past { opacity: var(--past); }
+.cell:not(.none):active { transform: scale(0.97); }
+.mk svg { width: 1rem; height: 1rem; }
+.mk.written { color: var(--written); }
+.mk.oral { color: var(--oral); }
 
-/* Buttons */
-.gear, .back, .choice {
-  font: inherit;
-  color: var(--text);
-  background: var(--cell);
-  border: 1px solid var(--line);
-  cursor: pointer;
-}
-.gear, .back {
-  flex: none;
-  width: 44px; height: 44px;
-  border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 0;
-}
-.gear .ico, .back .ico { width: 22px; height: 22px; }
-:is(.gear, .back, .choice):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* ---------- overview ---------- */
+.week { margin-bottom: 0.9rem; }
+.ovgrid { display: grid; grid-template-columns: 1.6rem repeat(5, minmax(3.5rem, 1fr)); gap: 0.2rem; padding: 0 0.25rem; }
+.ovgrid .h { text-align: center; font-size: 0.6875rem; color: var(--muted); padding-bottom: 0.1rem; }
+.ovgrid .yl { display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; color: var(--muted); }
+.ovgrid .cell { height: auto; min-height: 3.4rem; padding: 0.25rem 0.1rem; justify-content: center; align-items: center; }
+.ovgrid .cell .it { margin-top: 0; }
+.ovgrid .cell.none { border-style: solid; border-color: transparent; background: var(--soft); }
+.wkt { font-size: 0.75rem; font-weight: 500; margin: 0 0.25rem 0.3rem; }
 
-/* Sideways scrolling, one day at a time */
-.scroller {
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-left: calc(var(--label-width) + var(--gap));   /* a day snaps just right of the label */
-  -webkit-overflow-scrolling: touch;
-}
+/* ---------- role screen ---------- */
+.role h1 { font-size: 1.25rem; font-weight: 500; margin: 1rem 0.25rem 0.25rem; }
+.role p { margin: 0 0.25rem 1rem; font-size: 0.8125rem; color: var(--muted); }
+.fld { margin: 0 0.25rem 1rem; }
+.fld label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.3rem; }
+.trk { position: relative; display: grid; background: var(--soft); border-radius: 999px; padding: 0.2rem; }
+.trk .hl { top: 0.2rem; bottom: 0.2rem; left: 0.2rem; }
+.trk button { position: relative; z-index: 1; padding: 0.55rem 0; font-size: 0.8125rem; color: var(--muted); }
+.trk button.on { color: var(--ink); font-weight: 500; }
+.select { width: 100%; padding: 0.65rem 1rem; font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--soft); border: 0; border-radius: 999px; }
+.go { display: block; width: calc(100% - 0.5rem); margin: 1.25rem 0.25rem 0.5rem; padding: 0.75rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 500; font-size: 0.9375rem; }
+.go[disabled] { opacity: 0.4; }
+.skip { display: block; margin: 0 auto; padding: 0.5rem 1rem; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; }
 
-table {
-  table-layout: fixed;
-  width: 1px;                           /* fixed layout needs a width; the columns' own widths make the table as wide as it needs */
-  border-collapse: separate;
-  border-spacing: var(--gap);
-  margin-left: calc(var(--gap) * -1);   /* label sits at the very left edge, so nothing hides behind it */
-}
+/* ---------- popup: subject first, small gaps inside a paper, bigger gaps between things ---------- */
+.popwrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 10; }
+.popwrap.open { opacity: 1; pointer-events: auto; }
+.pop { width: 100%; max-height: 100%; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1.1rem 1.1rem; transform: translateY(0.75rem); transition: transform 0.25s ease; }
+.popwrap.open .pop { transform: none; }
+.pop .top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.pop .date { font-size: 0.75rem; color: var(--muted); }
+.pop .x { padding: 0.25rem; color: var(--muted); }
+.pop .x svg { width: 1.25rem; height: 1.25rem; }
+.pop .blk + .blk { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pop h3 { font-size: 1.375rem; font-weight: 500; line-height: 1.2; margin: 0; }
+.pop .meta { margin-top: 0.2rem; font-size: 0.6875rem; color: var(--faint); }
+.pop .meta .mine { color: var(--accent); font-weight: 500; }
+.pop ul { margin: 0.15rem 0 0; padding-left: 1.1rem; font-size: 0.8125rem; color: var(--muted); }
+.pop li { margin: 0.05rem 0; }
+.pop .foot { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pop .arrive { margin-top: 1rem; font-size: 0.75rem; color: var(--muted); }
 
-th.label {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  width: var(--label-width);
-  min-width: var(--label-width);
-  background: var(--page);
-  /* Page-coloured border all round, so cells sliding underneath never show their outlines in the gaps */
-  /* The right-hand side stops 1.5px short of the first cell, because screens round the gap and the border must never overlap a cell */
-  box-shadow:
-    calc(var(--gap) * -1) calc(var(--gap) * -1) 0 var(--page), 0 calc(var(--gap) * -1) 0 var(--page), calc(var(--gap) - 1.5px) calc(var(--gap) * -1) 0 var(--page),
-    calc(var(--gap) * -1) 0 0 var(--page),                                                           calc(var(--gap) - 1.5px) 0 0 var(--page),
-    calc(var(--gap) * -1) var(--gap) 0 var(--page),  0 var(--gap) 0 var(--page),  calc(var(--gap) - 1.5px) var(--gap) 0 var(--page);
-  text-align: left;
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--muted);
-  padding: 0 0.15rem;
-}
-
-th.col {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--muted);
-  text-align: left;
-  padding: 0 0.5rem;
-}
-
-/* One screen = label + the days + a small sliver of the next day */
-body { --col: min(calc((100vw - 1.5rem - var(--label-width) - var(--gap)) / (var(--days) + var(--peek)) - var(--gap)), var(--cell-max)); }
-
-td, th.col {
-  width: var(--col);
-  min-width: var(--col);
-  scroll-snap-align: start;
-}
-
-/* Spare room at the far end, so the last days can line up beside the label like the others */
-.scroller { padding-right: calc(var(--peek) * (var(--col) + var(--gap))); }
-
-td {
-  height: var(--cell-height);
-  vertical-align: middle;
-  text-align: center;
-  /* Flat stripe on the left; the rounded corners trim its ends */
-  background: linear-gradient(var(--stripe), var(--stripe)) left / 4px 100% no-repeat, var(--cell);
-  border-radius: var(--radius);
-  box-shadow: inset 0 0 0 1px var(--line);   /* outline drawn inside the cell, so the label's border never covers it */
-  padding: 0.3rem 0.2rem 0.3rem 0.35rem;
-  font-size: 0.8rem;
-  overflow-wrap: break-word;
-}
-
-/* Grey cells: nothing on. "No exam" cells and blank cells look the same. */
-td.empty, td.none {
-  background: var(--cell-empty);
-  box-shadow: none;
-}
-td.people { background: var(--cell); }
-
-.nonetext { font-size: 0.6875rem; color: var(--muted); }
-
-.subject { display: block; font-weight: 700; }
-.name { display: block; font-size: 0.72rem; color: var(--names); }
-.name.tbc { font-style: italic; }          /* "to be confirmed" never looks like a name */
-.item + .item { display: block; margin-top: 0.4rem; }
-
-/* Written / oral marks: soft round icons (or letters), blue for written, green for oral */
-.marks { display: flex; justify-content: center; gap: 4px; margin-top: 0.25rem; }
-.mk {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 1.25rem; height: 1.25rem; border-radius: 50%;
-  font-size: 0.6875rem; font-weight: 700; line-height: 1;
-}
-.mk .ico { width: 0.8rem; height: 0.8rem; }
-.mk.written, .tag.written { background: var(--written-bg); color: var(--written-fg); }
-.mk.oral, .tag.oral { background: var(--oral-bg); color: var(--oral-fg); }
-
-/* "Icons with words" style: a soft tag, round icon plus the word; two tags stack */
-.marks.words { flex-direction: column; align-items: center; gap: 3px; }
-.tag {
-  display: inline-flex; align-items: center; gap: 0.25rem;
-  font-size: 0.6875rem; line-height: 1;      /* 11px: the smallest text allowed on the page */
-  padding: 2px 0.4rem 2px 2px;
-  border-radius: 999px;
-}
-.tag .dot {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 1rem; height: 1rem; border-radius: 50%;
-  background: var(--dot);
-}
-.tag .ico { width: 0.8rem; height: 0.8rem; }
-
-/* Settings: slides over the whole screen */
-.panel {
-  position: fixed; inset: 0; z-index: 10;
-  overflow-y: auto;
-  padding: 0.75rem;
-  background: var(--page);
-  transform: translateX(100%);
-  visibility: hidden;
-  transition: transform 0.25s ease, visibility 0s linear 0.25s;
-}
-.panel.open { transform: none; visibility: visible; transition: transform 0.25s ease; }
 @media (prefers-reduced-motion: reduce) {
-  .panel, .panel.open { transition: none; }
+  .pop { transform: none; }
+  .hl { transition: none; }
 }
-.ptop { display: flex; align-items: center; gap: 0.75rem; }
-.ptop h2 { margin: 0; }
-.sec { font-size: 0.8rem; font-weight: 400; color: var(--muted); margin: 1.75rem 0 0.25rem; }
-.row {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--line);
-}
-.rl { font-size: 0.9rem; color: var(--muted); }
-.choices { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
-.choice {
-  min-width: 48px; height: 48px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 0 0.5rem;
-  font-size: 0.9rem;
-}
-.choice[aria-pressed="true"] { border-color: var(--text); background: var(--cell-empty); }   /* the one in use */
-.choice .ico { width: 22px; height: 22px; }
-.choice .mk .ico { width: 0.8rem; height: 0.8rem; }
-.choice .tag .ico { width: 0.8rem; height: 0.8rem; }
+
+/* ---------- faded exams in a teacher's day, bullets in the popup, options page ---------- */
+.cell .subj.dim { opacity: 0.55; font-weight: 400; }
+.opt h1 { font-size: 1.25rem; font-weight: 500; margin: 1rem 0.25rem 1rem; }
+.opt .fld { margin-bottom: 1.25rem; }
+.opt .who { font-size: 0.875rem; margin: 0 0 0.5rem; }
+.opt .btn2 { display: block; width: 100%; padding: 0.7rem; border-radius: 999px; background: var(--soft); font-size: 0.8125rem; margin-bottom: 0.5rem; }
+.opt .tz { font-size: 0.75rem; color: var(--muted); line-height: 1.5; margin: 1.25rem 0.25rem 0; }
+.banner { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0 0.25rem 0.6rem; padding: 0.5rem 0.75rem; background: var(--soft); border-radius: 999px; font-size: 0.75rem; }
+.banner button { font-weight: 500; text-decoration: underline; }
+
+
+/* a group of names in the popup: a small icon and a faint label, then the names */
+.pop .grp { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.7rem; font-size: 0.6875rem; color: var(--faint); }
+.pop .grp .mk svg { width: 0.875rem; height: 0.875rem; }
+.pop .foot .grp { margin-top: 0; }
+.pop .grp .mk.written, .pop .grp .mk.oral { color: var(--faint); }
+.opt .btn2.row { display: flex; justify-content: space-between; padding: 0.7rem 1rem; }
+.back { padding: 0.25rem 0.5rem; margin: 0 0 0.5rem 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+
+/* full timetable: grid rows are placed by hand so a shared paper can span the year rows */
+.ovgrid { grid-template-rows: auto repeat(3, minmax(3.4rem, auto)); }
+.ovgrid .cell.span { gap: 0.15rem; }
+.ovgrid .cell .yt { font-size: 0.6875rem; color: var(--faint); }
+.week:last-child { margin-bottom: 1.5rem; }
+
+/* popup cards: one for the written paper, one for each oral group */
+.pop .blk .meta { margin-top: 0.2rem; }
+.pop .cd { margin-top: 0.6rem; padding: 0.6rem 0.8rem 0.7rem; background: var(--soft); border-radius: 0.75rem; }
+.pop .cdh { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
+.pop .cdh .mk svg { width: 0.9rem; height: 0.9rem; }
+.pop .cl { color: var(--muted); font-weight: 500; }
+.pop .cy { margin-left: auto; color: var(--faint); }
+.pop .cd ul { margin: 0.35rem 0 0; padding-left: 1.1rem; font-size: 0.875rem; color: var(--ink); }
+.pop .cd .same { margin: 0.35rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+
+/* a teacher's own day: tinted box, accent outline and a coloured date; the other exams in it stay faded */
+.cell.mine { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.cell.mine .dt { color: var(--accent); font-weight: 500; }
+
+.week { min-width: 21rem; }
